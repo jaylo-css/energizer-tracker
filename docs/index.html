@@ -80,7 +80,10 @@ kbd{font:600 12px Archivo,sans-serif;border:1px solid var(--line);border-radius:
 @keyframes up{to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.card{animation:none;opacity:1;transform:none}}
 #roomView{width:min(100%,1300px);max-height:66vh;object-fit:contain;border-radius:12px;border:1px solid var(--line)}
-@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}.cards{flex-wrap:wrap}.card{flex-basis:140px}.results{overflow:auto;justify-content:flex-start}.pip{width:40vw}}
+.mbtns{display:none}
+@media(pointer:coarse){.help{display:none}.mbtns{display:flex;gap:8px;position:absolute;right:3vw;bottom:calc(env(safe-area-inset-bottom,0px) + 2vh);z-index:6}.mbtns button{background:rgba(21,26,43,.85);min-height:44px}}
+@media(max-width:820px){.setup{place-items:start center}.step{grid-template-columns:32px 1fr;padding:12px}.step .n{width:30px;height:30px}.cols{grid-template-columns:minmax(0,1fr)}.cards{flex-wrap:nowrap;gap:2vw}.card{min-width:0;border-width:3px}.card img,.card .noimg{height:min(24vh,220px)}.card .medal{min-width:34px;height:34px;font-size:18px;top:5px;left:5px}.card.bad .medal{font-size:11px;padding:0 6px}.card .info{padding:6px 8px}.col h3{font-size:20px}.results{overflow:auto;justify-content:flex-start}.pip{width:40vw}.screen .pip.port{}}
+@media(orientation:portrait) and (max-width:900px){#game{inset:0 0 auto 0;height:56.25vw}.pip{top:calc(56.25vw + 2vh);left:3vw;right:3vw;width:auto}.screen.camonly .pip{top:0;left:0;right:0}.lvl{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 8vh);left:3vw}.help{display:none}}
 </style>
 </head>
 <body>
@@ -92,10 +95,10 @@ kbd{font:600 12px Archivo,sans-serif;border:1px solid var(--line);border-radius:
     <div class="steps">
       <div class="step"><span class="n">1</span><div><b>Camera</b> facing the class, high enough to see every row.
         <div class="row"><select id="cam"><option value="">Default camera</option></select><button id="camTest">Test camera</button><span id="camMsg" class="warn"></span></div></div></div>
-      <div class="step"><span class="n">2</span><div><b>Game video</b> (the brain-break video file on this computer). It stays on this computer, and this browser remembers it for next time.
+      <div class="step"><span class="n">2</span><div><b>Game video</b> (the brain-break video file on this device). It stays on this device, and this browser remembers it for next time.
         <div class="row"><button id="pickGame">Choose video file</button><span id="gameMsg" class="warn">No video chosen yet.</span><input type="file" id="gameFile" accept="video/*" hidden></div></div></div>
       <div class="step"><span class="n">3</span><div><b>Settings</b>
-        <div class="row"><label>Show results for <input id="resSec" type="number" min="3" max="60" value="8"> seconds</label><label>Overall winners <input id="topn" type="number" min="1" max="10" value="5"></label></div></div></div>
+        <div class="row"><label>Detection <select id="quality"><option value="accurate">Accurate (laptop, big room)</option><option value="fast">Fast (phone or slow laptop)</option></select></label><label>Show results for <input id="resSec" type="number" min="3" max="60" value="8"> seconds</label><label>Overall winners <input id="topn" type="number" min="1" max="10" value="5"></label></div></div></div>
     </div>
     <div class="cta">
       <button class="go" id="startGame" disabled>Start the game</button>
@@ -110,6 +113,7 @@ kbd{font:600 12px Archivo,sans-serif;border:1px solid var(--line);border-radius:
   <video id="game" playsinline></video>
   <div class="lvl" id="lvl">Get ready</div>
   <div class="pip"><video id="cam1" playsinline muted hidden></video><canvas id="view"></canvas><div class="tag" id="tag"></div></div>
+  <div class="mbtns"><button id="mPause">Pause</button><button id="mLevel">End level</button><button id="mWin">Winners</button><button id="mExit">Exit</button></div>
   <div class="help" id="help"><kbd>Space</kbd> pause · <kbd>L</kbd> end level now · <kbd>Q</kbd> final winners · <kbd>F</kbd> full screen · <kbd>Esc</kbd> setup</div>
 </div>
 
@@ -132,24 +136,28 @@ kbd{font:600 12px Archivo,sans-serif;border:1px solid var(--line);border-radius:
 {
 // ---------- scoring knobs (units: body heights, seconds) ----------
 const KP_CONF=0.35, ACTIVE=0.20, CAP=1.5, MOVE_PTS=10, NOISE=0.08, BIG=0.12, BIG_PTS=3, REID_S=15;
-const HEAD=[0,1,2,5,6], SIZE=640, DET_CONF=0.3;
+const HEAD=[0,1,2,5,6], DET_CONF=0.3;
+const MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
+let SIZE=640;
 // a level = bright game footage; the dark "Level N" cards between levels mark the breaks
 const DARK_LUMA=40, DARK_HOLD=0.75, BRIGHT_HOLD=0.5, MIN_LEVEL_S=8;
 const LOW_ACTIVE=0.35;   // below 35% of the level spent moving = "needs more energy"
 const COL={gold:'#ffc400',silver:'#cfd6e4',bronze:'#e0874a',live:'#39d98a',idle:'#7d859c'};
 const $=id=>document.getElementById(id);
 const cam=$('cam1'), game=$('game'), view=$('view'), vctx=view.getContext('2d');
-const pre=document.createElement('canvas'); pre.width=pre.height=SIZE; const pctx=pre.getContext('2d',{willReadFrequently:true});
+const pre=document.createElement('canvas'); const pctx=pre.getContext('2d',{willReadFrequently:true});
 const luma=document.createElement('canvas'); luma.width=32; luma.height=18; const lctx=luma.getContext('2d',{willReadFrequently:true});
 let session=null, gameBlob=null, camOnly=false, running=false, paused=false, busy=false, fpsAvg=0;
-let people=[], nextId=1;
+let people=[], nextId=1, wake=null;
 let phase='intro', level=0, darkSince=null, brightSince=null, levelStart=0, resultsTimer=null;
 
 // ---------- model ----------
 async function loadModel(){
+  $('startGame').disabled=$('startCamOnly').disabled=true; $('load').textContent='Loading the pose model…';
+  const fast=$('quality').value==='fast'; SIZE=fast?480:640; session=null;
   ort.env.wasm.numThreads=self.crossOriginIsolated?Math.max(1,Math.min(4,(navigator.hardwareConcurrency||2)-1)):1;
   for(const ep of [['webgpu'],['wasm']]){
-    try{session=await ort.InferenceSession.create('yolo11n-pose.onnx',{executionProviders:ep});session.ep=ep[0];break;}catch(e){console.warn('EP failed',ep,e);}
+    try{session=await ort.InferenceSession.create(fast?'yolo11n-pose-480.onnx':'yolo11n-pose.onnx',{executionProviders:ep});session.ep=ep[0];break;}catch(e){console.warn('EP failed',ep,e);}
   }
   if(!session){$('load').textContent='Could not load the model. Use Chrome or Edge.';return;}
   $('load').textContent=session.ep==='webgpu'?'Ready (fast GPU mode).':`Ready (CPU mode, ${ort.env.wasm.numThreads} thread${ort.env.wasm.numThreads>1?'s':''}).`;
@@ -158,7 +166,7 @@ async function loadModel(){
 async function listCams(){
   try{
     const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput'), sel=$('cam'), cur=sel.value;
-    sel.innerHTML='<option value="">Default camera</option>';
+    sel.innerHTML='<option value="">Default camera</option><option value="@environment">Back camera (phone/tablet)</option><option value="@user">Front camera (phone/tablet)</option>';
     devs.forEach((d,i)=>{const o=document.createElement('option');o.value=d.deviceId;o.textContent=d.label||`Camera ${i+1}`;sel.appendChild(o);});
     sel.value=cur;
   }catch(e){}
@@ -166,7 +174,8 @@ async function listCams(){
 async function openCam(){
   if(cam.srcObject) cam.srcObject.getTracks().forEach(t=>t.stop());
   const id=$('cam').value, size={width:{ideal:1280},height:{ideal:720}};
-  cam.srcObject=await navigator.mediaDevices.getUserMedia({video:id?{deviceId:{exact:id},...size}:size,audio:false});
+  const video=!id?size:id[0]==='@'?{facingMode:{ideal:id.slice(1)},...size}:{deviceId:{exact:id},...size};
+  cam.srcObject=await navigator.mediaDevices.getUserMedia({video,audio:false});
   await cam.play(); listCams();
 }
 
@@ -182,11 +191,12 @@ function setGame(f,saved){
 
 // ---------- detection (YOLO11 pose) ----------
 async function detect(src,w,h){
+  if(pre.width!==SIZE){pre.width=pre.height=SIZE;}
   const s=Math.min(SIZE/w,SIZE/h), nw=Math.round(w*s), nh=Math.round(h*s), dx=(SIZE-nw)/2, dy=(SIZE-nh)/2;
   pctx.fillStyle='rgb(114,114,114)'; pctx.fillRect(0,0,SIZE,SIZE); pctx.drawImage(src,dx,dy,nw,nh);
   const d=pctx.getImageData(0,0,SIZE,SIZE).data, N=SIZE*SIZE, f=new Float32Array(3*N);
   for(let i=0,j=0;i<N;i++,j+=4){f[i]=d[j]/255;f[i+N]=d[j+1]/255;f[i+2*N]=d[j+2]/255;}
-  const o=(await session.run({images:new ort.Tensor('float32',f,[1,3,SIZE,SIZE])})).output0.data, A=8400, dets=[];
+  const out=(await session.run({images:new ort.Tensor('float32',f,[1,3,SIZE,SIZE])})).output0, o=out.data, A=out.dims[2], dets=[];
   for(let a=0;a<A;a++){
     const c=o[4*A+a]; if(c<DET_CONF) continue;
     const cx=o[a],cy=o[A+a],bw=o[2*A+a],bh=o[3*A+a], kp=[],kc=[];
@@ -289,7 +299,7 @@ function card(p,i,cls,medal,line1,line2,img,delay){
 }
 function countdown(secs,label,done){
   clearInterval(resultsTimer); const end=performance.now()+secs*1000, fill=$('barFill');
-  const tick=()=>{const left=Math.max(0,end-performance.now());fill.style.transform=`scaleX(${left/(secs*1000)})`;$('next').textContent=`${label} ${Math.ceil(left/1000)} s  ·  press N to skip`;if(left<=0){clearInterval(resultsTimer);resultsTimer=null;done();}};
+  const tick=()=>{const left=Math.max(0,end-performance.now());fill.style.transform=`scaleX(${left/(secs*1000)})`;$('next').textContent=`${label} ${Math.ceil(left/1000)} s  ·  press N or tap to skip`;if(left<=0){clearInterval(resultsTimer);resultsTimer=null;done();}};
   resultsTimer=setInterval(tick,100); tick(); countdown.skip=()=>{clearInterval(resultsTimer);resultsTimer=null;done();};
 }
 function finalWinners(){
@@ -350,10 +360,12 @@ async function start(withGame){
   $('lvl').textContent=camOnly?'Camera only · press Q for winners':'Get ready';
   $('help').innerHTML=camOnly?'<kbd>Space</kbd> pause · <kbd>R</kbd> reset scores · <kbd>Q</kbd> winners · <kbd>F</kbd> full screen · <kbd>Esc</kbd> setup':'<kbd>Space</kbd> pause · <kbd>L</kbd> end level now · <kbd>N</kbd> skip results · <kbd>Q</kbd> final winners · <kbd>F</kbd> full screen · <kbd>Esc</kbd> setup';
   try{await document.documentElement.requestFullscreen();}catch(e){}
+  try{wake=await navigator.wakeLock?.request('screen');}catch(e){}   // keep a phone screen from sleeping
   if(withGame){game.currentTime=0;game.muted=false;game.play().catch(()=>{});}
   if(!running){running=true;loop();}
 }
 function toSetup(){
+  try{wake?.release();}catch(e){} wake=null;
   running=false; game.pause(); clearInterval(resultsTimer);
   $('screen').hidden=true;$('results').hidden=true;$('setup').hidden=false;
   try{if(document.fullscreenElement)document.exitFullscreen();}catch(e){}
@@ -369,6 +381,11 @@ $('pickGame').onclick=()=>$('gameFile').click();
 $('gameFile').onchange=e=>{const f=e.target.files[0];if(f){setGame(f,false);saveGame(f);}};
 $('camTest').onclick=async()=>{try{await openCam();$('camMsg').className='ok';$('camMsg').textContent=`Camera works (${cam.videoWidth}×${cam.videoHeight}).`;}catch(e){$('camMsg').className='warn';$('camMsg').textContent='Could not open the camera: '+e.message+'. Allow camera access in the address bar.';}};
 $('startGame').onclick=()=>start(true);
+$('mPause').onclick=()=>{togglePause();$('mPause').textContent=paused?'Resume':'Pause';};
+$('mLevel').onclick=()=>{if(!camOnly&&phase==='level')endLevel();};
+$('mWin').onclick=()=>finalWinners();
+$('mExit').onclick=()=>toSetup();
+$('results').addEventListener('click',e=>{if(resultsTimer&&!e.target.closest('button'))countdown.skip();});
 $('startCamOnly').onclick=()=>start(false);
 $('again').onclick=toSetup;
 $('toggleRoom').onclick=()=>{const r=$('roomView'),c=$('finalCards');r.hidden=!r.hidden;c.hidden=!r.hidden;$('toggleRoom').textContent=r.hidden?'Show where they are':'Show the cards';};
@@ -384,7 +401,8 @@ addEventListener('keydown',e=>{
   else if(k==='escape'&&!document.fullscreenElement) toSetup();
 });
 window.__et={get people(){return people;},get phase(){return phase;},get level(){return level;},get fps(){return fpsAvg;},get t(){return game.currentTime;}};
-listCams(); loadSavedGame(); loadModel();
+$('quality').value=MOBILE?'fast':'accurate'; $('quality').onchange=loadModel;
+listCams().then(()=>{if(MOBILE)$('cam').value='@environment';}); loadSavedGame(); loadModel();
 }
 </script>
 </body>
