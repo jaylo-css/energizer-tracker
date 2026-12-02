@@ -1,6 +1,7 @@
 # Energizer Participation Tracker
 
 **Website (no install):** https://jaylo-css.github.io/energizer-tracker/ (open in Chrome or Edge, allow the camera).
+**Game mode (website):** choose the brain-break video file once, click *Start the game*. The game plays full screen on the TV with the camera in the top-right corner. After each level (detected from the dark "Level N" cards between levels) it pauses, shows the top movers and who needs more energy, then continues. At the end it shows the overall winners. Keys: Space pause, L end level now, N skip results, Q final winners, F full screen, Esc setup.
 **Windows app:** [EnergizerTracker-Windows.zip](https://github.com/jaylo-css/energizer-tracker/releases/latest/download/EnergizerTracker-Windows.zip)
 
 A webcam watches the room while the brain-break video plays on the projector.

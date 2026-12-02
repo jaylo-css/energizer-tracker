@@ -9,317 +9,382 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Archivo:wght@400;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE occasion: a projector screen for a class energizer
-   IDEA a game-show scoreboard over the live camera
-   PICTURE the live camera with boxes and a scoreboard rail; winners as podium cards
-   COLOUR night #0c0f1a ground, white ink, gold #ffc400, silver #cfd6e4, bronze #e0874a, live green #39d98a
+/* VOICE occasion: a TV game show for a class energizer
+   IDEA the game plays full screen; a camera "judge" window watches the class from the corner
+   PICTURE the game video full screen, camera picture-in-picture top right; level results as podium cards
+   COLOUR night #0c0f1a ground, white ink, gold #ffc400, silver #cfd6e4, bronze #e0874a, live green #39d98a, wake-up red #ff4d6d
    TYPE Archivo wide 800 display + Archivo text
-   LAYOUT laptop: stage left, scoreboard rail right; phone: stage then rail */
-:root{--bg:#0c0f1a;--panel:#151a2b;--line:#262d45;--ink:#f4f6fb;--mute:#9aa3bd;--gold:#ffc400;--silver:#cfd6e4;--bronze:#e0874a;--live:#39d98a;color-scheme:dark}
+   LAYOUT TV: game fills the screen, camera 26% wide top right; setup is one centred panel */
+:root{--bg:#0c0f1a;--panel:#151a2b;--line:#262d45;--ink:#f4f6fb;--mute:#9aa3bd;--gold:#ffc400;--silver:#cfd6e4;--bronze:#e0874a;--live:#39d98a;--red:#ff4d6d;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;display:flex;flex-direction:column}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px max(2vw,16px);border-bottom:1px solid var(--line)}
-h1{font:800 clamp(22px,3vw,34px)/1.05 Archivo,sans-serif;font-stretch:112%;letter-spacing:-.02em;margin:0;margin-right:auto}
-h1 span{color:var(--gold)}
+html,body{height:100%;margin:0;background:#000}
+body{color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow:hidden}
 button,select,input[type=number]{font:600 15px Archivo,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
 button:hover{border-color:var(--mute)}
 button:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-button.go{background:var(--gold);color:#1a1300;border-color:var(--gold)}
-button.stop{background:#ff4d6d;border-color:#ff4d6d;color:#fff}
+button.go{background:var(--gold);color:#1a1300;border-color:var(--gold);font-size:18px;padding:12px 22px}
 button:disabled{opacity:.45;cursor:not-allowed}
-input[type=number]{width:72px;cursor:text}
-#cam{max-width:260px}
-label.n{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:14px}
-main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;padding:14px max(2vw,16px);min-height:0}
-.stage{position:relative;background:#05070d;border:1px solid var(--line);border-radius:14px;overflow:hidden;min-height:320px}
-.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.stage video{display:none}
-.hello{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:14px;padding:24px}
-.hello h2{font:800 clamp(26px,4vw,46px)/1.05 Archivo,sans-serif;font-stretch:112%;letter-spacing:-.02em;margin:0}
-.hello p{color:var(--mute);max-width:560px;margin:0 auto}
-.hello .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.status{position:absolute;left:12px;bottom:12px;background:rgba(0,0,0,.65);padding:6px 12px;border-radius:8px;font-size:14px;font-variant-numeric:tabular-nums}
-.status b{color:var(--live)}
-.rail{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;overflow:auto}
-.rail h3{font:800 20px Archivo,sans-serif;font-stretch:112%;margin:0}
-.rail ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.rail li{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:#1b2136}
-.rail .rk{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#111;background:#8a93ad}
-.rail li:nth-child(1) .rk{background:var(--gold)}.rail li:nth-child(2) .rk{background:var(--silver)}.rail li:nth-child(3) .rk{background:var(--bronze)}
-.rail .pts{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
-.rail .sub{color:var(--mute);font-size:13px}
-.keys{margin-top:auto;color:var(--mute);font-size:13px;line-height:1.7}
+input[type=number]{width:76px;cursor:text}
+#cam{max-width:360px}
+h1,h2,h3{font-family:Archivo,sans-serif;font-weight:800;font-stretch:112%;letter-spacing:-.02em;line-height:1.05;margin:0}
+
+/* setup */
+.setup{position:fixed;inset:0;z-index:30;overflow:auto;background:radial-gradient(ellipse at 50% 0,#1d2550 0,var(--bg) 70%);display:grid;place-items:center;padding:24px max(4vw,16px)}
+.panel{width:min(760px,100%);display:flex;flex-direction:column;gap:18px}
+.panel h1{font-size:clamp(34px,5vw,58px)}.panel h1 span{color:var(--gold)}
+.panel p{color:var(--mute);margin:0}
+.steps{display:grid;gap:12px}
+.step{display:grid;grid-template-columns:40px 1fr;gap:14px;align-items:start;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.step .n{width:36px;height:36px;border-radius:50%;background:var(--gold);color:#111;display:grid;place-items:center;font-weight:800}
+.step .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px}
+.ok{color:var(--live);font-weight:600}.warn{color:var(--mute);font-size:14px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+
+/* game screen */
+.screen{position:fixed;inset:0;background:#000}
+#game{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.pip{position:absolute;top:2vh;right:1.5vw;width:26vw;aspect-ratio:16/9;background:#05070d;border:3px solid var(--gold);border-radius:12px;overflow:hidden;box-shadow:0 0 0 3px rgba(0,0,0,.5);z-index:5}
+.screen.camonly .pip{inset:0;width:auto;aspect-ratio:auto;border:0;border-radius:0}
+.pip canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.tag{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.7);padding:3px 10px;border-radius:7px;font:600 clamp(11px,1vw,15px) Archivo,sans-serif;font-variant-numeric:tabular-nums}
+.tag b{color:var(--live)}
+.lvl{position:absolute;top:2vh;left:1.5vw;z-index:5;background:rgba(0,0,0,.7);border-radius:12px;padding:8px 16px;font:800 clamp(16px,2vw,30px) Archivo,sans-serif;font-stretch:112%}
+.lvl span{color:var(--gold)}
+.help{position:absolute;left:1.5vw;bottom:1.5vh;z-index:5;color:var(--mute);font-size:13px;background:rgba(0,0,0,.6);padding:4px 10px;border-radius:7px;opacity:.85}
 kbd{font:600 12px Archivo,sans-serif;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--ink)}
-.board{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 0,#1d2550 0,var(--bg) 70%);z-index:10;display:flex;flex-direction:column;align-items:center;padding:clamp(18px,4vh,48px) max(3vw,16px);overflow:auto;gap:clamp(14px,3vh,32px)}
-.board h2{font:800 clamp(34px,6vw,76px)/1 Archivo,sans-serif;font-stretch:112%;letter-spacing:-.02em;margin:0;text-align:center}
-.cards{display:flex;flex-wrap:nowrap;justify-content:center;gap:clamp(12px,2vw,24px);width:100%;max-width:1500px}
-.card{flex:1 1 0;max-width:280px;min-width:150px;background:#141a2e;border:4px solid #8a93ad;border-radius:16px;overflow:hidden;position:relative;opacity:0;transform:translateY(24px);animation:up .6s forwards}
-.card img{display:block;width:100%;height:min(46vh,340px);object-fit:contain;background:#05070d}
-.card .medal{position:absolute;top:10px;left:10px;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font:800 28px Archivo,sans-serif;color:#111;background:#8a93ad}
-.card .info{padding:12px 14px}
-.card .who{font:800 22px Archivo,sans-serif;font-stretch:112%}
-.card .sub{color:var(--mute);font-size:14px}
-.card.r1{border-color:var(--gold);flex-grow:1.2;max-width:320px}.card.r1 .medal{background:var(--gold)}.card.r1 .who{color:var(--gold)}
+
+/* results */
+.results{position:fixed;inset:0;z-index:20;background:radial-gradient(ellipse at 50% 0,#1d2550 0,var(--bg) 72%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(12px,2.5vh,28px);padding:3vh 3vw;overflow:hidden}
+.results h2{font-size:clamp(34px,5.5vw,84px);text-align:center}
+.results h2 span{color:var(--gold)}
+.cols{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:3vw;width:100%;max-width:1700px}
+.col h3{font-size:clamp(20px,2.2vw,36px);margin-bottom:1.2vh}
+.col.best h3{color:var(--gold)}.col.low h3{color:var(--red)}
+.cards{display:flex;gap:1.4vw;justify-content:center}
+.card{flex:1 1 0;max-width:300px;background:#141a2e;border:4px solid #8a93ad;border-radius:16px;overflow:hidden;position:relative;opacity:0;transform:translateY(24px);animation:up .5s forwards}
+.card img,.card .noimg{display:block;width:100%;height:min(44vh,360px);object-fit:contain;background:#05070d}
+.card .medal{position:absolute;top:8px;left:8px;min-width:46px;height:46px;border-radius:23px;padding:0 10px;display:grid;place-items:center;font:800 24px Archivo,sans-serif;color:#111;background:#8a93ad}
+.card .info{padding:10px 12px}
+.card .who{font:800 clamp(16px,1.6vw,24px) Archivo,sans-serif;font-stretch:112%}
+.card .sub{color:var(--mute);font-size:clamp(12px,1vw,15px)}
+.card.r1{border-color:var(--gold)}.card.r1 .medal{background:var(--gold)}.card.r1 .who{color:var(--gold)}
 .card.r2{border-color:var(--silver)}.card.r2 .medal{background:var(--silver)}
-.card.r3{border-color:var(--bronze)}.card.r3 .medal{background:var(--bronze)}.card.r3 .who{color:var(--bronze)}
+.card.r3{border-color:var(--bronze)}.card.r3 .medal{background:var(--bronze)}
+.card.bad{border-color:var(--red)}.card.bad .medal{background:var(--red);color:#fff;font-size:15px}
+.allgood{background:#141a2e;border:2px dashed var(--live);border-radius:16px;padding:4vh 2vw;text-align:center;font:800 clamp(18px,2vw,30px) Archivo,sans-serif;color:var(--live)}
+.bar{width:min(900px,90%);height:10px;background:#262d45;border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--gold);transform-origin:left}
+.next{color:var(--mute);font-size:clamp(14px,1.3vw,20px);text-align:center}
+.results .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 @keyframes up{to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.card{animation:none;opacity:1;transform:none}}
-.board .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-.board canvas{width:min(100%,1200px);max-height:72vh;object-fit:contain;border-radius:12px;border:1px solid var(--line)}
-.load{color:var(--mute);font-size:14px}
-@media(max-width:820px){.cards{flex-wrap:wrap}.card{flex-basis:150px}main{grid-template-columns:minmax(0,1fr)}.stage{min-height:56vw}.keys{display:none}}
+#roomView{width:min(100%,1300px);max-height:66vh;object-fit:contain;border-radius:12px;border:1px solid var(--line)}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}.cards{flex-wrap:wrap}.card{flex-basis:140px}.results{overflow:auto;justify-content:flex-start}.pip{width:40vw}}
 </style>
 </head>
 <body>
-<header>
-  <h1>Energizer <span>Tracker</span></h1>
-  <select id="cam" title="Camera"><option value="">Default camera</option></select>
-  <label class="n">Winners <input id="topn" type="number" min="1" max="10" value="5"></label>
-  <button id="reset" disabled title="Reset scores (R)">Reset scores</button>
-  <button id="pause" disabled title="Pause (Space)">Pause</button>
-  <button id="finish" class="stop" disabled title="Finish (Q)">Show winners</button>
-  <button id="full" title="Full screen (F)">Full screen</button>
-</header>
-<main>
-  <div class="stage" id="stage">
-    <video id="video" playsinline muted></video>
-    <canvas id="view"></canvas>
-    <div class="hello" id="hello">
-      <h2>Who's really moving?</h2>
-      <p>Point the camera at the class, start the energizer video on the projector, and press <b>Reset scores</b> when the game begins. Press <b>Show winners</b> at the end.</p>
-      <div class="row">
-        <button class="go" id="startCam" disabled>Start camera</button>
-        <button id="pickFile" disabled>Use a video file</button>
-        <input type="file" id="file" accept="video/*" hidden>
-      </div>
-      <div class="load" id="load">Loading the pose model…</div>
+<!-- ============ setup ============ -->
+<div class="setup" id="setup">
+  <div class="panel">
+    <h1>Energizer <span>Tracker</span></h1>
+    <p>The game plays full screen on the TV while a camera in the corner watches the class. After every level it pauses to show who moved the most and who barely moved, then the next level starts. At the end it announces the overall winners.</p>
+    <div class="steps">
+      <div class="step"><span class="n">1</span><div><b>Camera</b> facing the class, high enough to see every row.
+        <div class="row"><select id="cam"><option value="">Default camera</option></select><button id="camTest">Test camera</button><span id="camMsg" class="warn"></span></div></div></div>
+      <div class="step"><span class="n">2</span><div><b>Game video</b> (the brain-break video file on this computer). It stays on this computer, and this browser remembers it for next time.
+        <div class="row"><button id="pickGame">Choose video file</button><span id="gameMsg" class="warn">No video chosen yet.</span><input type="file" id="gameFile" accept="video/*" hidden></div></div></div>
+      <div class="step"><span class="n">3</span><div><b>Settings</b>
+        <div class="row"><label>Show results for <input id="resSec" type="number" min="3" max="60" value="8"> seconds</label><label>Overall winners <input id="topn" type="number" min="1" max="10" value="5"></label></div></div></div>
     </div>
-    <div class="status" id="status" hidden></div>
-  </div>
-  <aside class="rail">
-    <h3>Live top</h3>
-    <ol id="live"><li><span class="rk">–</span><span class="sub">Scores appear once people start moving.</span><span></span></li></ol>
-    <div class="keys"><kbd>R</kbd> reset scores · <kbd>Space</kbd> pause<br><kbd>Q</kbd> show winners · <kbd>F</kbd> full screen<br>Green box = moving now, grey = still.<br>Everything runs on this computer; no video leaves it.</div>
-  </aside>
-</main>
-<div class="board" id="board" hidden>
-  <h2>Top participants</h2>
-  <div class="cards" id="cards"></div>
-  <canvas id="roomView" hidden></canvas>
-  <div class="row">
-    <button id="toggleRoom">Show where they are</button>
-    <button id="back">Back to camera</button>
+    <div class="cta">
+      <button class="go" id="startGame" disabled>Start the game</button>
+      <button id="startCamOnly" disabled>Camera only (no game)</button>
+      <span id="load" class="warn">Loading the pose model…</span>
+    </div>
   </div>
 </div>
+
+<!-- ============ game screen ============ -->
+<div class="screen" id="screen" hidden>
+  <video id="game" playsinline></video>
+  <div class="lvl" id="lvl">Get ready</div>
+  <div class="pip"><video id="cam1" playsinline muted hidden></video><canvas id="view"></canvas><div class="tag" id="tag"></div></div>
+  <div class="help" id="help"><kbd>Space</kbd> pause · <kbd>L</kbd> end level now · <kbd>Q</kbd> final winners · <kbd>F</kbd> full screen · <kbd>Esc</kbd> setup</div>
+</div>
+
+<!-- ============ level results / final winners ============ -->
+<div class="results" id="results" hidden>
+  <h2 id="resTitle"></h2>
+  <div class="cols" id="cols">
+    <div class="col best"><h3>Top movers</h3><div class="cards" id="bestCards"></div></div>
+    <div class="col low"><h3>Needs more energy</h3><div class="cards" id="lowCards"></div></div>
+  </div>
+  <div class="cards" id="finalCards" hidden></div>
+  <canvas id="roomView" hidden></canvas>
+  <div class="bar" id="bar"><i id="barFill"></i></div>
+  <div class="next" id="next"></div>
+  <div class="row" id="finalBtns" hidden><button id="toggleRoom">Show where they are</button><button id="again">Back to setup</button></div>
+</div>
+
 <script src="ort.webgpu.min.js"></script>
 <script>
 {
-// ---------- scoring knobs (units: body heights, seconds) — same as the desktop version ----------
-const KP_CONF=0.35, ACTIVE=0.20, CAP=1.5, MOVE_PTS=10, NOISE=0.08, BIG=0.12, BIG_PTS=3, MIN_SECONDS=3, REID_S=15;
+// ---------- scoring knobs (units: body heights, seconds) ----------
+const KP_CONF=0.35, ACTIVE=0.20, CAP=1.5, MOVE_PTS=10, NOISE=0.08, BIG=0.12, BIG_PTS=3, REID_S=15;
 const HEAD=[0,1,2,5,6], SIZE=640, DET_CONF=0.3;
+// a level = bright game footage; the dark "Level N" cards between levels mark the breaks
+const DARK_LUMA=40, DARK_HOLD=0.75, BRIGHT_HOLD=0.5, MIN_LEVEL_S=8;
+const LOW_ACTIVE=0.35;   // below 35% of the level spent moving = "needs more energy"
 const COL={gold:'#ffc400',silver:'#cfd6e4',bronze:'#e0874a',live:'#39d98a',idle:'#7d859c'};
 const $=id=>document.getElementById(id);
-const video=$('video'), view=$('view'), vctx=view.getContext('2d');
+const cam=$('cam1'), game=$('game'), view=$('view'), vctx=view.getContext('2d');
 const pre=document.createElement('canvas'); pre.width=pre.height=SIZE; const pctx=pre.getContext('2d',{willReadFrequently:true});
-let session=null, running=false, paused=false, isFile=false, t0=0, scoreStart=0, people=[], nextId=1, lastFrameAt=0, fpsAvg=0, busy=false;
+const luma=document.createElement('canvas'); luma.width=32; luma.height=18; const lctx=luma.getContext('2d',{willReadFrequently:true});
+let session=null, gameBlob=null, camOnly=false, running=false, paused=false, busy=false, fpsAvg=0;
+let people=[], nextId=1;
+let phase='intro', level=0, darkSince=null, brightSince=null, levelStart=0, resultsTimer=null;
 
 // ---------- model ----------
 async function loadModel(){
-  const opts=[['webgpu'],['wasm']];
   ort.env.wasm.numThreads=self.crossOriginIsolated?Math.max(1,Math.min(4,(navigator.hardwareConcurrency||2)-1)):1;
-  for(const ep of opts){
-    try{ session=await ort.InferenceSession.create('yolo11n-pose.onnx',{executionProviders:ep}); session.ep=ep[0]; break; }
-    catch(e){ console.warn('EP failed',ep,e); }
+  for(const ep of [['webgpu'],['wasm']]){
+    try{session=await ort.InferenceSession.create('yolo11n-pose.onnx',{executionProviders:ep});session.ep=ep[0];break;}catch(e){console.warn('EP failed',ep,e);}
   }
-  if(!session){ $('load').textContent='Could not load the model. Try Chrome or Edge.'; return; }
-  $('load').textContent=`Model ready (${session.ep==='webgpu'?'fast GPU mode':'CPU mode, '+ort.env.wasm.numThreads+' thread'+(ort.env.wasm.numThreads>1?'s':'')}).`;
-  $('startCam').disabled=$('pickFile').disabled=false;
-  listCams();
+  if(!session){$('load').textContent='Could not load the model. Use Chrome or Edge.';return;}
+  $('load').textContent=session.ep==='webgpu'?'Ready (fast GPU mode).':`Ready (CPU mode, ${ort.env.wasm.numThreads} thread${ort.env.wasm.numThreads>1?'s':''}).`;
+  $('startCamOnly').disabled=false; $('startGame').disabled=!gameBlob;
 }
 async function listCams(){
   try{
-    const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
-    const sel=$('cam'), cur=sel.value;
+    const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput'), sel=$('cam'), cur=sel.value;
     sel.innerHTML='<option value="">Default camera</option>';
     devs.forEach((d,i)=>{const o=document.createElement('option');o.value=d.deviceId;o.textContent=d.label||`Camera ${i+1}`;sel.appendChild(o);});
     sel.value=cur;
   }catch(e){}
 }
+async function openCam(){
+  if(cam.srcObject) cam.srcObject.getTracks().forEach(t=>t.stop());
+  const id=$('cam').value, size={width:{ideal:1280},height:{ideal:720}};
+  cam.srcObject=await navigator.mediaDevices.getUserMedia({video:id?{deviceId:{exact:id},...size}:size,audio:false});
+  await cam.play(); listCams();
+}
 
-// ---------- detection ----------
-let lb={s:1,dx:0,dy:0};
+// ---------- remember the game video in this browser ----------
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('energizer',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+async function saveGame(f){try{const db=await idb();db.transaction('files','readwrite').objectStore('files').put(f,'game');}catch(e){}}
+async function loadSavedGame(){try{const db=await idb();const f=await new Promise(r=>{const q=db.transaction('files').objectStore('files').get('game');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null);});if(f)setGame(f,true);}catch(e){}}
+function setGame(f,saved){
+  gameBlob=f; game.src=URL.createObjectURL(f);
+  $('gameMsg').className='ok'; $('gameMsg').textContent=(saved?'Remembered: ':'Chosen: ')+(f.name||'game video');
+  $('startGame').disabled=!session;
+}
+
+// ---------- detection (YOLO11 pose) ----------
 async function detect(src,w,h){
   const s=Math.min(SIZE/w,SIZE/h), nw=Math.round(w*s), nh=Math.round(h*s), dx=(SIZE-nw)/2, dy=(SIZE-nh)/2;
-  lb={s,dx,dy};
   pctx.fillStyle='rgb(114,114,114)'; pctx.fillRect(0,0,SIZE,SIZE); pctx.drawImage(src,dx,dy,nw,nh);
   const d=pctx.getImageData(0,0,SIZE,SIZE).data, N=SIZE*SIZE, f=new Float32Array(3*N);
   for(let i=0,j=0;i<N;i++,j+=4){f[i]=d[j]/255;f[i+N]=d[j+1]/255;f[i+2*N]=d[j+2]/255;}
-  const out=await session.run({images:new ort.Tensor('float32',f,[1,3,SIZE,SIZE])});
-  const o=out.output0.data, A=8400, dets=[];
+  const o=(await session.run({images:new ort.Tensor('float32',f,[1,3,SIZE,SIZE])})).output0.data, A=8400, dets=[];
   for(let a=0;a<A;a++){
     const c=o[4*A+a]; if(c<DET_CONF) continue;
-    const cx=o[a],cy=o[A+a],bw=o[2*A+a],bh=o[3*A+a];
-    const box=[(cx-bw/2-dx)/s,(cy-bh/2-dy)/s,(cx+bw/2-dx)/s,(cy+bh/2-dy)/s];
-    const kp=[],kc=[];
+    const cx=o[a],cy=o[A+a],bw=o[2*A+a],bh=o[3*A+a], kp=[],kc=[];
     for(let k=0;k<17;k++){kp.push([(o[(5+3*k)*A+a]-dx)/s,(o[(6+3*k)*A+a]-dy)/s]);kc.push(o[(7+3*k)*A+a]);}
-    dets.push({box,conf:c,kp,kc});
+    dets.push({box:[(cx-bw/2-dx)/s,(cy-bh/2-dy)/s,(cx+bw/2-dx)/s,(cy+bh/2-dy)/s],conf:c,kp,kc});
   }
   dets.sort((p,q)=>q.conf-p.conf);
-  const keep=[];
-  for(const d of dets){ if(keep.every(k=>iou(k.box,d.box)<0.5)) keep.push(d); }
+  const keep=[]; for(const d of dets) if(keep.every(k=>iou(k.box,d.box)<0.5)) keep.push(d);
   return keep;
 }
 function iou(a,b){const x1=Math.max(a[0],b[0]),y1=Math.max(a[1],b[1]),x2=Math.min(a[2],b[2]),y2=Math.min(a[3],b[3]);const i=Math.max(0,x2-x1)*Math.max(0,y2-y1);return i/((a[2]-a[0])*(a[3]-a[1])+(b[2]-b[0])*(b[3]-b[1])-i+1e-6);}
 const ctr=b=>[(b[0]+b[2])/2,(b[1]+b[3])/2];
 
-// ---------- people: match detections to the same person frame after frame ----------
-// In a classroom everyone stays near their spot, so we match by overlap / closeness.
-function newPerson(box,t){return{id:nextId++,box,last:t,prev:null,prevT:null,heights:[],activity:0,score:0,active:0,tracked:0,moves:0,down:true,ext:null,snap:null,snapQ:-1};}
+// ---------- people: same person frame after frame (students stay near their spot) ----------
+const blank=()=>({score:0,active:0,tracked:0,moves:0});
+function newPerson(box,t){return{id:nextId++,box,last:t,prev:null,prevT:null,heights:[],activity:0,tot:blank(),lvl:blank(),down:true,ext:null,snap:null,snapQ:-1,lvlSnap:null,lvlSnapQ:-1,confSum:0,confN:0};}
 function assign(dets,t){
   const pairs=[];
   dets.forEach((d,i)=>people.forEach((p,j)=>{
     if(t-p.last>REID_S) return;
-    const ov=iou(d.box,p.box), [ax,ay]=ctr(d.box), [bx,by]=ctr(p.box);
-    const w=Math.max(d.box[2]-d.box[0],p.box[2]-p.box[0]), dist=Math.hypot(ax-bx,ay-by)/w;
+    const ov=iou(d.box,p.box),[ax,ay]=ctr(d.box),[bx,by]=ctr(p.box),w=Math.max(d.box[2]-d.box[0],p.box[2]-p.box[0]),dist=Math.hypot(ax-bx,ay-by)/w;
     if(ov>0.25||dist<0.6) pairs.push([ov-dist,i,j]);
   }));
   pairs.sort((a,b)=>b[0]-a[0]);
-  const usedD=new Set(),usedP=new Set(),res=[];
-  for(const[,i,j]of pairs){if(usedD.has(i)||usedP.has(j))continue;usedD.add(i);usedP.add(j);res.push([dets[i],people[j]]);}
-  dets.forEach((d,i)=>{if(!usedD.has(i)){const p=newPerson(d.box,t);people.push(p);res.push([d,p]);}});
+  const uD=new Set(),uP=new Set(),res=[];
+  for(const[,i,j]of pairs){if(uD.has(i)||uP.has(j))continue;uD.add(i);uP.add(j);res.push([dets[i],people[j]]);}
+  dets.forEach((d,i)=>{if(!uD.has(i)){const p=newPerson(d.box,t);people.push(p);res.push([d,p]);}});
   return res;
 }
 const median=a=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[s.length>>1]:1;};
-function update(p,d,t,scoring,frame){
-  p.box=d.box; const h=d.box[3]-d.box[1];
-  p.heights.push(h); if(p.heights.length>150) p.heights.shift();
+function add(st,k,v){st[k]+=v;}
+function update(p,d,t,scoring){
+  p.box=d.box; p.confSum+=d.conf; p.confN++; const h=d.box[3]-d.box[1]; p.heights.push(h); if(p.heights.length>150)p.heights.shift();
   const scale=Math.max(median(p.heights),1), dt=p.prevT==null?0:Math.min(t-p.prevT,0.5), good=d.kc.map(c=>c>KP_CONF);
   let move=0;
   if(p.prev&&dt>0){
-    let ds=[];
-    for(let k=0;k<17;k++) if(good[k]&&p.prev.kc[k]>KP_CONF) ds.push(Math.hypot(d.kp[k][0]-p.prev.kp[k][0],d.kp[k][1]-p.prev.kp[k][1])/scale);
-    if(ds.length>=3){ ds.sort((a,b)=>a-b); if(ds.length>4) ds.pop(); move=Math.min(ds.reduce((a,b)=>a+b,0)/ds.length/dt,CAP); }
+    const ds=[]; for(let k=0;k<17;k++) if(good[k]&&p.prev.kc[k]>KP_CONF) ds.push(Math.hypot(d.kp[k][0]-p.prev.kp[k][0],d.kp[k][1]-p.prev.kp[k][1])/scale);
+    if(ds.length>=3){ds.sort((a,b)=>a-b);if(ds.length>4)ds.pop();move=Math.min(ds.reduce((a,b)=>a+b,0)/ds.length/dt,CAP);}
   }
   p.activity=0.7*p.activity+0.3*move;
   const idx=HEAD.filter(k=>good[k]);
   if(idx.length){
-    const y=idx.reduce((a,k)=>a+d.kp[k][1],0)/idx.length;
-    if(p.ext==null) p.ext=y;
-    if(p.down){ p.ext=Math.min(p.ext,y); if((y-p.ext)/scale>BIG){p.down=false;p.ext=y;} }
-    else{ p.ext=Math.max(p.ext,y); if((p.ext-y)/scale>BIG){p.down=true;p.ext=y; if(scoring){p.moves++;p.score+=BIG_PTS;}} }
+    const y=idx.reduce((a,k)=>a+d.kp[k][1],0)/idx.length; if(p.ext==null)p.ext=y;
+    if(p.down){p.ext=Math.min(p.ext,y);if((y-p.ext)/scale>BIG){p.down=false;p.ext=y;}}
+    else{p.ext=Math.max(p.ext,y);if((p.ext-y)/scale>BIG){p.down=true;p.ext=y;if(scoring)for(const st of[p.tot,p.lvl]){st.moves++;st.score+=BIG_PTS;}}}
   }
-  if(scoring&&dt>0){ p.tracked+=dt; p.score+=Math.max(0,Math.min(p.activity,CAP)-NOISE)*MOVE_PTS*dt; if(p.activity>ACTIVE)p.active+=dt; }
+  if(scoring&&dt>0){
+    const pts=Math.max(0,Math.min(p.activity,CAP)-NOISE)*MOVE_PTS*dt, act=p.activity>ACTIVE?dt:0;
+    for(const st of[p.tot,p.lvl]){st.tracked+=dt;st.score+=pts;st.active+=act;}
+  }
   const q=d.conf+0.5*(good[0]+good[1]+good[2])/3+0.001*h;
-  if(q>p.snapQ+0.03||!p.snap){p.snapQ=q;p.snap=cropURL(frame,d.box);}
+  if(q>p.snapQ+0.03||!p.snap){p.snapQ=q;p.snap=cropURL(d.box);}
+  if(scoring&&(q>p.lvlSnapQ+0.03||!p.lvlSnap)){p.lvlSnapQ=q;p.lvlSnap=cropURL(d.box);}   // how they looked during this level
   p.prev={kp:d.kp,kc:d.kc}; p.prevT=t; p.last=t;
 }
-function cropURL(src,b){
-  const w=b[2]-b[0],h=b[3]-b[1],x=Math.max(0,b[0]-.15*w),y=Math.max(0,b[1]-.15*h),W=Math.min(src.videoWidth,b[2]+.15*w)-x,H=Math.min(src.videoHeight,b[3]+.15*h)-y;
+function cropURL(b){
+  const w=b[2]-b[0],h=b[3]-b[1],x=Math.max(0,b[0]-.15*w),y=Math.max(0,b[1]-.15*h),W=Math.min(cam.videoWidth,b[2]+.15*w)-x,H=Math.min(cam.videoHeight,b[3]+.15*h)-y;
   if(W<4||H<4) return null;
   const c=document.createElement('canvas'),s=Math.min(1,320/H); c.width=Math.round(W*s);c.height=Math.round(H*s);
-  c.getContext('2d').drawImage(src,x,y,W,H,0,0,c.width,c.height); return c.toDataURL('image/jpeg',.85);
+  c.getContext('2d').drawImage(cam,x,y,W,H,0,0,c.width,c.height); return c.toDataURL('image/jpeg',.85);
 }
-const ranking=(min=MIN_SECONDS)=>people.filter(p=>p.tracked>=min).sort((a,b)=>b.score-a.score);
+
+// ---------- levels: watch the game video for the dark level cards ----------
+function gameLuma(){
+  lctx.drawImage(game,0,0,32,18); const d=lctx.getImageData(0,0,32,18).data; let s=0;
+  for(let i=0;i<d.length;i+=4) s+=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
+  return s/(d.length/4);
+}
+function watchLevels(){
+  if(camOnly||phase==='results'||phase==='final'||game.paused||game.readyState<2) return;
+  const t=game.currentTime, dark=gameLuma()<DARK_LUMA;
+  if(dark){brightSince=null;darkSince??=t;} else {darkSince=null;brightSince??=t;}
+  if(phase==='intro'&&!dark&&t-brightSince>=BRIGHT_HOLD) startLevel();
+  else if(phase==='level'&&dark&&t-darkSince>=DARK_HOLD&&t-levelStart>=MIN_LEVEL_S) endLevel();
+}
+function startLevel(){
+  level++; phase='level'; levelStart=game.currentTime;
+  people.forEach(p=>{p.lvl=blank();p.lvlSnap=null;p.lvlSnapQ=-1;});
+  $('lvl').innerHTML=`Level <span>${level}</span> · go!`;
+}
+function endLevel(){
+  if(phase!=='level') return;
+  phase='results'; game.pause();
+  const secs=Math.max(3,+$('resSec').value||8), lvlLen=Math.max(1,game.currentTime-levelStart);
+  const seen=people.filter(p=>p.lvl.tracked>=Math.min(3,lvlLen*0.3)&&real(p));
+  const best=[...seen].sort((a,b)=>b.lvl.score-a.lvl.score).filter(p=>p.lvl.score>0).slice(0,3);
+  const pct=p=>p.lvl.tracked?p.lvl.active/p.lvl.tracked:0;
+  // only call someone out if we clearly saw a person there for most of the level
+  const low=seen.filter(p=>!best.includes(p)&&pct(p)<LOW_ACTIVE&&p.lvl.tracked>=lvlLen*0.6&&p.confSum/p.confN>=0.5).sort((a,b)=>a.lvl.score-b.lvl.score).slice(0,3);
+  $('resTitle').innerHTML=`Level <span>${level}</span> results`;
+  $('cols').hidden=false; $('finalCards').hidden=true; $('roomView').hidden=true; $('finalBtns').hidden=true; $('bar').hidden=false;
+  $('bestCards').innerHTML=best.length?best.map((p,i)=>card(p,i,'r'+(i+1),i+1,`${Math.round(p.lvl.score)} pts · moving ${Math.round(100*pct(p))}%`,`${p.lvl.moves} jumps/squats`,p.lvlSnap||p.snap,i*0.25)).join(''):'<div class="allgood">No one was scored this level. Is the camera pointing at the class?</div>';
+  $('lowCards').innerHTML=low.length?low.map((p,i)=>card(p,i,'bad',pct(p)<0.1?'Did nothing':'Barely moved',`${Math.round(p.lvl.score)} pts · moving ${Math.round(100*pct(p))}%`,'',p.lvlSnap||p.snap,0.8+i*0.25)).join(''):'<div class="allgood">Everyone was moving. Great job!</div>';
+  $('results').hidden=false;
+  countdown(secs,`Level ${level+1} starts in`,()=>{ $('results').hidden=true; phase='intro'; $('lvl').textContent=`Get ready for level ${level+1}`; game.play().catch(()=>{}); });
+}
+const real=p=>p.confN>0&&p.confSum/p.confN>=0.4;   // ignore flickering false detections (bags, chairs)
+function card(p,i,cls,medal,line1,line2,img,delay){
+  return `<div class="card ${cls}" style="animation-delay:${delay}s"><span class="medal">${medal}</span>${img?`<img alt="Person ${p.id}" src="${img}">`:'<div class="noimg"></div>'}<div class="info"><div class="who">Person #${p.id}</div><div class="sub">${line1}</div>${line2?`<div class="sub">${line2}</div>`:''}</div></div>`;
+}
+function countdown(secs,label,done){
+  clearInterval(resultsTimer); const end=performance.now()+secs*1000, fill=$('barFill');
+  const tick=()=>{const left=Math.max(0,end-performance.now());fill.style.transform=`scaleX(${left/(secs*1000)})`;$('next').textContent=`${label} ${Math.ceil(left/1000)} s  ·  press N to skip`;if(left<=0){clearInterval(resultsTimer);resultsTimer=null;done();}};
+  resultsTimer=setInterval(tick,100); tick(); countdown.skip=()=>{clearInterval(resultsTimer);resultsTimer=null;done();};
+}
+function finalWinners(){
+  phase='final'; clearInterval(resultsTimer); resultsTimer=null; game.pause();
+  const n=Math.max(1,Math.min(10,+$('topn').value||5)), top=people.filter(p=>p.tot.tracked>=3&&real(p)).sort((a,b)=>b.tot.score-a.tot.score).slice(0,n);
+  $('resTitle').innerHTML='Overall <span>winners</span>';
+  $('cols').hidden=true; $('bar').hidden=true; $('next').textContent=level?`After ${level} level${level>1?'s':''}`:'';
+  $('finalCards').hidden=false; $('finalBtns').hidden=false; $('roomView').hidden=true; $('toggleRoom').textContent='Show where they are';
+  const medals=['r1','r2','r3'];
+  $('finalCards').innerHTML=top.length?top.map((p,i)=>card(p,i,medals[i]||'',i+1,`${Math.round(p.tot.score)} pts · moving ${p.tot.tracked?Math.round(100*p.tot.active/p.tot.tracked):0}%`,`${p.tot.moves} jumps/squats`,p.snap,(top.length-1-i)*0.35)).join(''):'<div class="allgood">Nobody was tracked long enough to rank.</div>';
+  drawRoom(top); $('results').hidden=false;
+}
+function drawRoom(top){
+  const c=$('roomView'),x=c.getContext('2d'); c.width=cam.videoWidth||1280;c.height=cam.videoHeight||720; x.drawImage(cam,0,0,c.width,c.height);
+  const fs=Math.max(22,c.width/28);
+  top.forEach((p,i)=>{const col=[COL.gold,COL.silver,COL.bronze][i]||'#fff',[x1,y1,x2,y2]=p.box;x.strokeStyle=col;x.lineWidth=Math.max(4,c.width/200);x.strokeRect(x1,y1,x2-x1,y2-y1);x.fillStyle=col;x.fillRect(x1,y1,fs*1.3,fs*1.3);x.fillStyle='#111';x.font=`800 ${fs}px Archivo, sans-serif`;x.fillText(i+1,x1+fs*.3,y1+fs*1.05);});
+}
 
 // ---------- main loop ----------
-const now=()=>isFile?video.currentTime:performance.now()/1000;
 async function loop(){
   if(!running) return;
-  if(!busy && video.readyState>=2 && !video.paused){
+  watchLevels();
+  if(!busy&&cam.readyState>=2){
     busy=true;
     try{
-      const tic=performance.now(), t=now();
-      const dets=await detect(video,video.videoWidth,video.videoHeight);
-      const scoring=!paused, visible=[];
-      for(const[d,p]of assign(dets,t)){update(p,d,t,scoring,video);visible.push(p);}
-      draw(visible);
+      const tic=performance.now(), t=tic/1000, scoring=!paused&&(camOnly||phase==='level');
+      const visible=[]; for(const[d,p]of assign(await detect(cam,cam.videoWidth,cam.videoHeight),t)){update(p,d,t,scoring);visible.push(p);}
+      draw(visible,scoring);
       const ms=performance.now()-tic; fpsAvg=fpsAvg?0.9*fpsAvg+0.1*(1000/ms):1000/ms;
-      status(visible.length);
-      if(Math.random()<0.2) renderLive();
     }catch(e){console.error(e);}
     busy=false;
   }
-  if(isFile&&video.ended){finish();return;}
   requestAnimationFrame(loop);
 }
-function draw(visible){
-  if(view.width!==video.videoWidth){view.width=video.videoWidth;view.height=video.videoHeight;}
-  vctx.drawImage(video,0,0);
-  const rank=new Map(ranking(0).map((p,i)=>[p.id,i]));
-  const lw=Math.max(2,view.width/400), fs=Math.max(13,view.width/70);
+function draw(visible,scoring){
+  if(view.width!==cam.videoWidth){view.width=cam.videoWidth;view.height=cam.videoHeight;}
+  vctx.drawImage(cam,0,0);
+  const key=camOnly?'tot':'lvl', rank=new Map(people.filter(p=>p[key].score>0).sort((a,b)=>b[key].score-a[key].score).map((p,i)=>[p.id,i]));
+  const lw=Math.max(2,view.width/300), fs=Math.max(14,view.width/45);
   vctx.font=`800 ${fs}px Archivo, sans-serif`;
   for(const p of visible){
     const[x1,y1,x2,y2]=p.box, r=rank.get(p.id);
-    const col=r===0&&p.score>0?COL.gold:r===1&&p.score>0?COL.silver:r===2&&p.score>0?COL.bronze:p.activity>ACTIVE?COL.live:COL.idle;
-    vctx.strokeStyle=col; vctx.lineWidth=lw; vctx.strokeRect(x1,y1,x2-x1,y2-y1);
-    const bh=(y2-y1)*Math.min(p.activity/CAP,1); vctx.fillStyle=col; vctx.fillRect(x1-lw*3,y2-bh,lw*2,bh);
-    const label=`#${p.id} ${Math.round(p.score)}`, tw=vctx.measureText(label).width;
-    vctx.fillRect(x1,Math.max(0,y1-fs-6),tw+10,fs+6); vctx.fillStyle='#111'; vctx.fillText(label,x1+5,Math.max(fs,y1-5));
+    const col=r===0?COL.gold:r===1?COL.silver:r===2?COL.bronze:p.activity>ACTIVE?COL.live:COL.idle;
+    vctx.strokeStyle=col;vctx.lineWidth=lw;vctx.strokeRect(x1,y1,x2-x1,y2-y1);
+    const label=`#${p.id}`, tw=vctx.measureText(label).width;
+    vctx.fillStyle=col;vctx.fillRect(x1,Math.max(0,y1-fs-6),tw+10,fs+6);vctx.fillStyle='#111';vctx.fillText(label,x1+5,Math.max(fs,y1-5));
   }
-}
-function status(n){
-  const st=$('status'); st.hidden=false;
-  const el=Math.max(0,now()-scoreStart);
-  st.innerHTML=`${paused?'<b style="color:#ff4d6d">PAUSED</b>':'<b>SCORING</b>'} ${String(Math.floor(el/60)).padStart(2,'0')}:${String(Math.floor(el%60)).padStart(2,'0')} · people: ${n} · ${fpsAvg.toFixed(1)} fps`;
-}
-function renderLive(){
-  const top=ranking(0).filter(p=>p.score>0).slice(0,8), ol=$('live');
-  if(!top.length) return;
-  ol.innerHTML=top.map((p,i)=>`<li><span class="rk">${i+1}</span><span>Person #${p.id}<br><span class="sub">${p.moves} jumps/squats</span></span><span class="pts">${Math.round(p.score)}</span></li>`).join('');
+  $('tag').innerHTML=`${paused?'<b style="color:#ff4d6d">PAUSED</b>':scoring?'<b>SCORING</b>':'watching'} · ${visible.length} people · ${fpsAvg.toFixed(1)} fps`;
 }
 
-// ---------- start / stop ----------
-async function startCam(){
-  try{
-    const id=$('cam').value;
-    const stream=await navigator.mediaDevices.getUserMedia({video:id?{deviceId:{exact:id},width:{ideal:1280},height:{ideal:720}}:{width:{ideal:1280},height:{ideal:720}},audio:false});
-    video.srcObject=stream; isFile=false; await video.play(); begin(); listCams();
-  }catch(e){ $('load').textContent='Could not open the camera: '+e.message+'. Allow camera access in the address bar and try again.'; }
-}
-function startFile(f){
-  if(video.srcObject){video.srcObject.getTracks().forEach(t=>t.stop());video.srcObject=null;}
-  video.src=URL.createObjectURL(f); isFile=true; video.onloadeddata=()=>{video.play();begin();};
-}
-function begin(){
-  people=[];nextId=1;paused=false;scoreStart=now();
-  $('hello').hidden=true;['reset','pause','finish'].forEach(i=>$(i).disabled=false);
+// ---------- start / controls ----------
+async function start(withGame){
+  camOnly=!withGame;
+  try{ await openCam(); }catch(e){ $('camMsg').textContent='Camera error: '+e.message; return; }
+  people=[];nextId=1;level=0;phase=camOnly?'level':'intro';darkSince=brightSince=null;paused=false;
+  $('setup').hidden=true;$('results').hidden=true;$('screen').hidden=false;
+  $('screen').classList.toggle('camonly',camOnly); game.hidden=camOnly;
+  $('lvl').textContent=camOnly?'Camera only · press Q for winners':'Get ready';
+  $('help').innerHTML=camOnly?'<kbd>Space</kbd> pause · <kbd>R</kbd> reset scores · <kbd>Q</kbd> winners · <kbd>F</kbd> full screen · <kbd>Esc</kbd> setup':'<kbd>Space</kbd> pause · <kbd>L</kbd> end level now · <kbd>N</kbd> skip results · <kbd>Q</kbd> final winners · <kbd>F</kbd> full screen · <kbd>Esc</kbd> setup';
+  try{await document.documentElement.requestFullscreen();}catch(e){}
+  if(withGame){game.currentTime=0;game.muted=false;game.play().catch(()=>{});}
   if(!running){running=true;loop();}
 }
-function reset(){people.forEach(p=>{p.score=0;p.active=0;p.tracked=0;p.moves=0;});scoreStart=now();renderLive();$('live').innerHTML='<li><span class="rk">–</span><span class="sub">Scores reset. Go!</span><span></span></li>';}
-function togglePause(){paused=!paused;$('pause').textContent=paused?'Resume':'Pause';}
-function finish(){
-  running=false; if(isFile) video.pause();
-  const n=Math.max(1,Math.min(10,+$('topn').value||5)), top=ranking().slice(0,n);
-  $('cards').innerHTML=top.length?top.map((p,i)=>`<div class="card r${i+1}" style="animation-delay:${(top.length-1-i)*0.35}s"><span class="medal">${i+1}</span>${p.snap?`<img alt="Person ${p.id}" src="${p.snap}">`:''}<div class="info"><div class="who">Person #${p.id}</div><div class="sub">${Math.round(p.score)} pts · active ${p.tracked?Math.round(100*p.active/p.tracked):0}%</div><div class="sub">${p.moves} jumps/squats</div></div></div>`).join('')
-    :'<p class="sub">Nobody was tracked long enough to rank. Check that the camera sees the class.</p>';
-  drawRoom(top); $('roomView').hidden=true; $('toggleRoom').textContent='Show where they are';
-  $('board').hidden=false;
+function toSetup(){
+  running=false; game.pause(); clearInterval(resultsTimer);
+  $('screen').hidden=true;$('results').hidden=true;$('setup').hidden=false;
+  try{if(document.fullscreenElement)document.exitFullscreen();}catch(e){}
 }
-function drawRoom(top){
-  const c=$('roomView'),x=c.getContext('2d'); c.width=view.width||1280;c.height=view.height||720; x.drawImage(view,0,0);
-  const fs=Math.max(20,c.width/30);
-  top.forEach((p,i)=>{const col=i===0?COL.gold:i===1?COL.silver:i===2?COL.bronze:'#ffffff',[x1,y1,x2,y2]=p.box;
-    x.strokeStyle=col;x.lineWidth=Math.max(4,c.width/200);x.strokeRect(x1,y1,x2-x1,y2-y1);
-    x.fillStyle=col;x.fillRect(x1,y1,fs*1.3,fs*1.3);x.fillStyle='#111';x.font=`800 ${fs}px Archivo, sans-serif`;x.fillText(i+1,x1+fs*.3,y1+fs*1.05);});
+function togglePause(){
+  if(phase==='results'||phase==='final') return;
+  paused=!paused; if(!camOnly){paused?game.pause():game.play().catch(()=>{});}
 }
-function back(){ $('board').hidden=true; if(isFile){ if(!video.ended){video.play();} else {video.currentTime=0;video.play();begin();return;} } running=true; loop(); }
+game.addEventListener('ended',()=>{ if(phase==='level') endLevelThenFinal(); else if(phase!=='final'&&phase!=='results') finalWinners(); });
+function endLevelThenFinal(){ endLevel(); countdown(Math.max(3,+$('resSec').value||8),'Overall winners in',()=>finalWinners()); }
 
-$('startCam').onclick=startCam;
-$('pickFile').onclick=()=>$('file').click();
-$('file').onchange=e=>{if(e.target.files[0])startFile(e.target.files[0]);};
-$('cam').onchange=()=>{if(running&&!isFile){video.srcObject?.getTracks().forEach(t=>t.stop());startCam();}};
-$('reset').onclick=reset; $('pause').onclick=togglePause; $('finish').onclick=finish; $('back').onclick=back;
-$('toggleRoom').onclick=()=>{const r=$('roomView'),c=$('cards');r.hidden=!r.hidden;c.hidden=!r.hidden;$('toggleRoom').textContent=r.hidden?'Show where they are':'Show the cards';};
-$('full').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}catch(e){}};
+$('pickGame').onclick=()=>$('gameFile').click();
+$('gameFile').onchange=e=>{const f=e.target.files[0];if(f){setGame(f,false);saveGame(f);}};
+$('camTest').onclick=async()=>{try{await openCam();$('camMsg').className='ok';$('camMsg').textContent=`Camera works (${cam.videoWidth}×${cam.videoHeight}).`;}catch(e){$('camMsg').className='warn';$('camMsg').textContent='Could not open the camera: '+e.message+'. Allow camera access in the address bar.';}};
+$('startGame').onclick=()=>start(true);
+$('startCamOnly').onclick=()=>start(false);
+$('again').onclick=toSetup;
+$('toggleRoom').onclick=()=>{const r=$('roomView'),c=$('finalCards');r.hidden=!r.hidden;c.hidden=!r.hidden;$('toggleRoom').textContent=r.hidden?'Show where they are':'Show the cards';};
 addEventListener('keydown',e=>{
-  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||!$('setup').hidden) return;
   const k=e.key.toLowerCase();
-  if(k==='r'&&running)reset(); else if(k===' '&&running){e.preventDefault();togglePause();} else if(k==='q'&&running)finish(); else if(k==='f')$('full').click(); else if(k==='escape'&&!$('board').hidden)back();
+  if(k===' '){e.preventDefault();togglePause();}
+  else if(k==='l'&&!camOnly&&phase==='level') endLevel();
+  else if(k==='n'&&resultsTimer) countdown.skip();
+  else if(k==='q') finalWinners();
+  else if(k==='r'&&camOnly) people.forEach(p=>{p.tot=blank();p.lvl=blank();});
+  else if(k==='f'){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}catch(e){}}
+  else if(k==='escape'&&!document.fullscreenElement) toSetup();
 });
-window.__et={get people(){return people;},ranking,get session(){return session;},get fps(){return fpsAvg;}};
-loadModel();
+window.__et={get people(){return people;},get phase(){return phase;},get level(){return level;},get fps(){return fpsAvg;},get t(){return game.currentTime;}};
+listCams(); loadSavedGame(); loadModel();
 }
 </script>
 </body>
