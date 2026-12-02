@@ -1,5 +1,8 @@
 # Energizer Participation Tracker
 
+**Website (no install):** https://jaylo-css.github.io/energizer-tracker/ (open in Chrome or Edge, allow the camera).
+**Windows app:** [EnergizerTracker-Windows.zip](https://github.com/jaylo-css/energizer-tracker/releases/latest/download/EnergizerTracker-Windows.zip)
+
 A webcam watches the room while the brain-break video plays on the projector.
 The program finds every person, follows each one, and scores how much they are
 really moving (running in place, jumping, squatting). When you finish, it shows

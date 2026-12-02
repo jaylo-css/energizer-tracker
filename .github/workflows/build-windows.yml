@@ -2,6 +2,7 @@ name: Build Windows app
 on:
   push:
     branches: [main]
+    paths: ["energizer_tracker.py", ".github/workflows/build-windows.yml"]
   workflow_dispatch:
 permissions:
   contents: write
