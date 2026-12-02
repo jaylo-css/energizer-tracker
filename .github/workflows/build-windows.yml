@@ -21,7 +21,7 @@ jobs:
       - name: Build EnergizerTracker.exe
         run: >
           pyinstaller --noconfirm --onedir --console --name EnergizerTracker
-          --collect-all ultralytics --collect-submodules lap
+          --collect-all ultralytics --collect-all torchvision --collect-submodules lap
           energizer_tracker.py
       - name: Add model and readme
         shell: bash

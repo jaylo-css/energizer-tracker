@@ -312,6 +312,14 @@ FROZEN = getattr(sys, "frozen", False)          # True when running as the packa
 APP_DIR = os.path.dirname(sys.executable if FROZEN else os.path.abspath(__file__))
 
 
+def pause_before_exit(msg):
+    """Keep the console window open so the user can read an error (no-op without a keyboard)."""
+    try:
+        input(msg)
+    except (EOFError, OSError):
+        pass
+
+
 def ask_source():
     """When started by double-click (no arguments), ask which camera / video to use."""
     print("=" * 60)
@@ -505,13 +513,13 @@ if __name__ == "__main__":
     except SystemExit as e:
         if FROZEN and e.code not in (0, None):
             print(e)
-            input("\nPress ENTER to close.")
+            pause_before_exit("\nPress ENTER to close.")
         raise
     except Exception:
         import traceback
         traceback.print_exc()
         if FROZEN:
-            input("\nSomething went wrong (details above). Press ENTER to close.")
+            pause_before_exit("\nSomething went wrong (details above). Press ENTER to close.")
         raise
     else:
         if FROZEN and len(sys.argv) == 1:
