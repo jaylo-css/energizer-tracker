@@ -98,7 +98,7 @@ kbd{font:600 12px Archivo,sans-serif;border:1px solid var(--line);border-radius:
       <div class="step"><span class="n">2</span><div><b>Game video</b> (the brain-break video file on this device). It stays on this device, and this browser remembers it for next time.
         <div class="row"><button id="pickGame">Choose video file</button><span id="gameMsg" class="warn">No video chosen yet.</span><input type="file" id="gameFile" accept="video/*" hidden></div></div></div>
       <div class="step"><span class="n">3</span><div><b>Settings</b>
-        <div class="row"><label>Detection <select id="quality"><option value="accurate">Accurate (laptop, big room)</option><option value="fast">Fast (phone or slow laptop)</option></select></label><label>Show results for <input id="resSec" type="number" min="3" max="60" value="8"> seconds</label><label>Overall winners <input id="topn" type="number" min="1" max="10" value="5"></label></div></div></div>
+        <div class="row"><label>Detection <select id="quality"><option value="accurate">Accurate (laptop, big room)</option><option value="fast">Fast (phone or slow laptop)</option></select></label><label>Show results for <input id="resSec" type="number" min="3" max="60" value="8"> seconds</label><label>Least active to show <input id="lown" type="number" min="1" max="6" value="3"></label><label>Overall winners <input id="topn" type="number" min="1" max="10" value="5"></label></div></div></div>
     </div>
     <div class="cta">
       <button class="go" id="startGame" disabled>Start the game</button>
@@ -136,12 +136,11 @@ kbd{font:600 12px Archivo,sans-serif;border:1px solid var(--line);border-radius:
 {
 // ---------- scoring knobs (units: body heights, seconds) ----------
 const KP_CONF=0.35, ACTIVE=0.20, CAP=1.5, MOVE_PTS=10, NOISE=0.08, BIG=0.12, BIG_PTS=3, REID_S=15;
-const HEAD=[0,1,2,5,6], DET_CONF=0.3;
+const HEAD=[0,1,2,5,6], DET_CONF=0.25;   // a bit low on purpose, to keep seated or half-hidden students
 const MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
 let SIZE=640;
 // a level = bright game footage; the dark "Level N" cards between levels mark the breaks
 const DARK_LUMA=40, DARK_HOLD=0.75, BRIGHT_HOLD=0.5, MIN_LEVEL_S=8;
-const LOW_ACTIVE=0.35;   // below 35% of the level spent moving = "needs more energy"
 const COL={gold:'#ffc400',silver:'#cfd6e4',bronze:'#e0874a',live:'#39d98a',idle:'#7d859c'};
 const $=id=>document.getElementById(id);
 const cam=$('cam1'), game=$('game'), view=$('view'), vctx=view.getContext('2d');
@@ -149,7 +148,7 @@ const pre=document.createElement('canvas'); const pctx=pre.getContext('2d',{will
 const luma=document.createElement('canvas'); luma.width=32; luma.height=18; const lctx=luma.getContext('2d',{willReadFrequently:true});
 let session=null, gameBlob=null, camOnly=false, running=false, paused=false, busy=false, fpsAvg=0;
 let people=[], nextId=1, wake=null;
-let phase='intro', level=0, darkSince=null, brightSince=null, levelStart=0, resultsTimer=null;
+let levelWall=0, phase='intro', level=0, darkSince=null, brightSince=null, levelStart=0, resultsTimer=null;
 
 // ---------- model ----------
 async function loadModel(){
@@ -273,7 +272,7 @@ function watchLevels(){
   else if(phase==='level'&&dark&&t-darkSince>=DARK_HOLD&&t-levelStart>=MIN_LEVEL_S) endLevel();
 }
 function startLevel(){
-  level++; phase='level'; levelStart=game.currentTime;
+  level++; phase='level'; levelStart=game.currentTime; levelWall=performance.now()/1000;
   people.forEach(p=>{p.lvl=blank();p.lvlSnap=null;p.lvlSnapQ=-1;});
   $('lvl').innerHTML=`Level <span>${level}</span> · go!`;
 }
@@ -285,11 +284,16 @@ function endLevel(){
   const best=[...seen].sort((a,b)=>b.lvl.score-a.lvl.score).filter(p=>p.lvl.score>0).slice(0,3);
   const pct=p=>p.lvl.tracked?p.lvl.active/p.lvl.tracked:0;
   // only call someone out if we clearly saw a person there for most of the level
-  const low=seen.filter(p=>!best.includes(p)&&pct(p)<LOW_ACTIVE&&p.lvl.tracked>=lvlLen*0.6&&p.confSum/p.confN>=0.5).sort((a,b)=>a.lvl.score-b.lvl.score).slice(0,3);
+  // Least energetic: ALWAYS name the bottom N. Everyone the camera has really seen counts,
+  // including students who sat down or ducked out of view this level (time not seen moving = 0 points).
+  const nLow=Math.max(1,Math.min(6,+$('lown').value||3));
+  const pool=people.filter(p=>real(p)&&!best.includes(p)&&(p.lvl.tracked>=1||(p.tot.tracked+p.lvl.tracked>=5&&p.last>=levelWall-20)));
+  const low=pool.sort((a,b)=>a.lvl.score-b.lvl.score||a.lvl.tracked-b.lvl.tracked).slice(0,nLow);
+  const lowLabel=p=>p.lvl.tracked<lvlLen*0.3?'Not seen moving':pct(p)<0.1?'Did nothing':pct(p)<0.35?'Barely moved':'Least active';
   $('resTitle').innerHTML=`Level <span>${level}</span> results`;
   $('cols').hidden=false; $('finalCards').hidden=true; $('roomView').hidden=true; $('finalBtns').hidden=true; $('bar').hidden=false;
   $('bestCards').innerHTML=best.length?best.map((p,i)=>card(p,i,'r'+(i+1),i+1,`${Math.round(p.lvl.score)} pts · moving ${Math.round(100*pct(p))}%`,`${p.lvl.moves} jumps/squats`,p.lvlSnap||p.snap,i*0.25)).join(''):'<div class="allgood">No one was scored this level. Is the camera pointing at the class?</div>';
-  $('lowCards').innerHTML=low.length?low.map((p,i)=>card(p,i,'bad',pct(p)<0.1?'Did nothing':'Barely moved',`${Math.round(p.lvl.score)} pts · moving ${Math.round(100*pct(p))}%`,'',p.lvlSnap||p.snap,0.8+i*0.25)).join(''):'<div class="allgood">Everyone was moving. Great job!</div>';
+  $('lowCards').innerHTML=low.length?low.map((p,i)=>card(p,i,'bad',lowLabel(p),`${Math.round(p.lvl.score)} pts · moving ${Math.round(100*pct(p))}%`,'',p.lvlSnap||p.snap,0.8+i*0.25)).join(''):'<div class="allgood">Not enough people seen to compare. Is the whole class in the camera view?</div>';
   $('results').hidden=false;
   countdown(secs,`Level ${level+1} starts in`,()=>{ $('results').hidden=true; phase='intro'; $('lvl').textContent=`Get ready for level ${level+1}`; game.play().catch(()=>{}); });
 }
