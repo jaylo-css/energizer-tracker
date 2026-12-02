@@ -1,0 +1,53 @@
+name: Build Windows app
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies (CPU-only PyTorch keeps the app small)
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install ultralytics opencv-python lap pyinstaller
+      - name: Build EnergizerTracker.exe
+        run: >
+          pyinstaller --noconfirm --onedir --console --name EnergizerTracker
+          --collect-all ultralytics --collect-submodules lap
+          energizer_tracker.py
+      - name: Add model and readme
+        shell: bash
+        run: |
+          cp yolo11n-pose.pt dist/EnergizerTracker/
+          cp README.md dist/EnergizerTracker/README.md
+      - name: Smoke test on a short video
+        shell: bash
+        env:
+          YOLO_OFFLINE: "1"
+        run: |
+          cd dist/EnergizerTracker
+          ./EnergizerTracker.exe --source ../../testdata/short.mp4 --no-show --top 3
+          test -f results/leaderboard.png
+          rm -rf results
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path dist/EnergizerTracker -DestinationPath EnergizerTracker-Windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EnergizerTracker-Windows
+          path: EnergizerTracker-Windows.zip
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Energizer Tracker for Windows (build ${{ github.run_number }})
+          files: EnergizerTracker-Windows.zip
+          make_latest: true
